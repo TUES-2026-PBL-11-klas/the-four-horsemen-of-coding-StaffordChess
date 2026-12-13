@@ -32,18 +32,18 @@ The project was built by a team of four as a school project at TUES. It is deplo
 
 ## Tech stack
 
-| Layer | Technologies |
-|---|---|
-| **Backend** | Python 3.13, FastAPI, WebSockets, SQLAlchemy 2 (async) + asyncpg, Pydantic, python-chess + Stockfish |
-| **Frontend** | Vue 3, Vite, Pinia, Vue Router, vue3-chessboard, served by nginx |
-| **Database** | PostgreSQL 15 with versioned SQL migrations |
-| **Testing** | pytest + pytest-asyncio (330+ tests; domain logic and services) |
-| **Containers** | Multi-stage Docker builds, non-root runtime user |
-| **CI/CD** | GitHub Actions → Docker Hub → GitOps manifest bump → ArgoCD auto-sync |
-| **Infrastructure** | Terraform (AWS VPC + EKS, GitHub repo/branch protection, secrets from HashiCorp Vault) |
-| **Kubernetes** | ArgoCD *app-of-apps*, External Secrets, StatefulSet for Postgres, migration Job as ArgoCD PostSync hook |
-| **Observability** | Prometheus (custom FastAPI metrics middleware), Loki + Promtail (logs), Grafana |
-| **Security** | gitleaks pre-commit hook, no secrets in the repo (Vault → External Secrets → K8s Secrets) |
+| Layer              | Technologies                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| **Backend**        | Python 3.13, FastAPI, WebSockets, SQLAlchemy 2 (async) + asyncpg, Pydantic, python-chess + Stockfish    |
+| **Frontend**       | Vue 3, Vite, Pinia, Vue Router, vue3-chessboard, served by nginx                                        |
+| **Database**       | PostgreSQL 15 with versioned SQL migrations                                                             |
+| **Testing**        | pytest + pytest-asyncio (330+ tests; domain logic and services)                                         |
+| **Containers**     | Multi-stage Docker builds, non-root runtime user                                                        |
+| **CI/CD**          | GitHub Actions → Docker Hub → GitOps manifest bump → ArgoCD auto-sync                                   |
+| **Infrastructure** | Terraform (AWS VPC + EKS, GitHub repo/branch protection, secrets from HashiCorp Vault)                  |
+| **Kubernetes**     | ArgoCD _app-of-apps_, External Secrets, StatefulSet for Postgres, migration Job as ArgoCD PostSync hook |
+| **Observability**  | Prometheus (custom FastAPI metrics middleware), Loki + Promtail (logs), Grafana                         |
+| **Security**       | gitleaks pre-commit hook, no secrets in the repo (Vault → External Secrets → K8s Secrets)               |
 
 ## Architecture
 
@@ -93,7 +93,7 @@ flowchart LR
 
 ## My role
 
-> I was responsible for **everything DevOps** on this project:
+> I was responsible for **securing the infrastructure of the project and also automating difrent procceses, such as testing, building and deployment** on this project:
 >
 > - **Infrastructure as code:** Terraform for the AWS VPC and EKS cluster, plus the GitHub repository, branch protection and Actions secrets, all sourced from HashiCorp Vault.
 > - **CI/CD:** the GitHub Actions pipeline (tests → image build → GitOps manifest update).
@@ -112,11 +112,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
-| URL | What |
-|---|---|
-| http://localhost:8080 | The app |
-| http://localhost:8000/docs | Interactive API docs (Swagger) |
-| http://localhost:8025 | Mailpit: verification e-mails land here, nothing is really sent |
+| URL                        | What                                                            |
+| -------------------------- | --------------------------------------------------------------- |
+| http://localhost:8080      | The app                                                         |
+| http://localhost:8000/docs | Interactive API docs (Swagger)                                  |
+| http://localhost:8025      | Mailpit: verification e-mails land here, nothing is really sent |
 
 Register an account (use an address on a real domain, e.g. `@gmail.com`, because the domain is checked via DNS). Then open Mailpit to copy the 6-digit verification code. To play a game, register a second account in a private window.
 
