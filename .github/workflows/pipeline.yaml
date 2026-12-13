@@ -2,35 +2,60 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches:
-      - 'updates'
+    branches: [updates]
+  pull_request:
+    branches: [main, updates]
+
+env:
+  BACKEND_IMAGE: vikt0rinho/staffordchess-backend
+  FRONTEND_IMAGE: vikt0rinho/staffordchess-frontend
 
 jobs:
-  build-and-deploy:
+  # Job name must match the required status check in terraform/branch.tf
+  build-and-test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
           cache: 'pip'
+          cache-dependency-path: requirements-dev.txt
 
-      - name: Install dependencies
+      - name: Install backend dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run backend tests
+        run: pytest -q
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest
+          npm ci
+          npm run build
 
-      - name: Run tests
-        run: pytest
+  # GitOps deploy: push images, then bump the tags in k8s/ manifests.
+  # ArgoCD watches the `updates` branch and syncs the cluster automatically.
+  deploy:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/updates'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
@@ -41,31 +66,26 @@ jobs:
       - name: Build and push Docker images
         run: |
           IMAGE_TAG=${{ github.sha }}
-          docker build -f app/Dockerfile -t vikt0rinho/staffordchess-backend:$IMAGE_TAG .
-          docker push vikt0rinho/staffordchess-backend:$IMAGE_TAG
-          
-          docker build -f frontend/Dockerfile -t vikt0rinho/staffordchess-frontend:$IMAGE_TAG ./frontend
-          docker push vikt0rinho/staffordchess-frontend:$IMAGE_TAG
+          docker build -f app/Dockerfile -t $BACKEND_IMAGE:$IMAGE_TAG .
+          docker push $BACKEND_IMAGE:$IMAGE_TAG
+
+          docker build -t $FRONTEND_IMAGE:$IMAGE_TAG ./frontend
+          docker push $FRONTEND_IMAGE:$IMAGE_TAG
 
       - name: Update image tags in manifests
         run: |
           IMAGE_TAG=${{ github.sha }}
-          sed -i -E "s#image: \"vikt0rinho/staffordchess-backend:[^\"]+\"#image: \"vikt0rinho/staffordchess-backend:$IMAGE_TAG\"#" k8s/backend/deployment.yaml
-          sed -i -E "s#image: \"vikt0rinho/staffordchess-frontend:[^\"]+\"#image: \"vikt0rinho/staffordchess-frontend:$IMAGE_TAG\"#" k8s/frontend/deployment.yaml
+          sed -i -E "s#image: \"$BACKEND_IMAGE:[^\"]+\"#image: \"$BACKEND_IMAGE:$IMAGE_TAG\"#" k8s/backend/deployment.yaml
+          sed -i -E "s#image: \"$FRONTEND_IMAGE:[^\"]+\"#image: \"$FRONTEND_IMAGE:$IMAGE_TAG\"#" k8s/frontend/deployment.yaml
 
       - name: Commit updated manifests
         run: |
-          IMAGE_TAG=${{ github.sha }}
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add k8s/backend/deployment.yaml
-          git add k8s/frontend/deployment.yaml
+          git add k8s/backend/deployment.yaml k8s/frontend/deployment.yaml
           if git diff --cached --quiet; then
             echo "No manifest changes to commit"
           else
-            git commit -m "ci: update image tags to $IMAGE_TAG"
+            git commit -m "ci: update image tags to ${{ github.sha }}"
             git push
           fi
-
-          
-          

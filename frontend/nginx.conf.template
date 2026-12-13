@@ -1,5 +1,5 @@
 upstream backend_upstream {
-    server stafford-chess-backend-service.backend.svc.cluster.local:8000;
+    server ${BACKEND_HOST};
 }
 
 map $http_upgrade $connection_upgrade {

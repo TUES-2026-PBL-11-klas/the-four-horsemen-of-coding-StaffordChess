@@ -1,38 +1,28 @@
-# .
+# StaffordChess frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3 single-page app for StaffordChess, built with Vite and Pinia, with boards rendered by `vue3-chessboard`.
 
-## Recommended IDE Setup
+See the [main README](../README.md) for the full project and how to run everything with Docker Compose.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Development
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
+```bash
 npm install
+npm run dev        # http://localhost:5173, talks to the API at http://localhost:8000
+npm run build      # production build into dist/
 ```
 
-### Compile and Hot-Reload for Development
+`VITE_API_BASE_URL` sets where the API lives. It defaults to `http://localhost:8000` in development. The Docker image builds with `/api`, so requests go through the nginx reverse proxy (`nginx.conf.template`) on the same origin. The proxy also upgrades WebSocket connections.
 
-```sh
-npm run dev
+At container start, the backend address is taken from the `BACKEND_HOST` environment variable. By default this is the Kubernetes service. Docker Compose sets it to `backend:8000`.
+
+## Layout
+
 ```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
+src/
+  api/          REST client (fetch wrapper + per-feature modules)
+  composables/  useLobbySocket, useGameSocket (WebSocket handling)
+  stores/       Pinia stores (auth, game)
+  views/        Login, Register, VerifyEmail, Play (lobby), Waiting, Game, GameReview, Profile
+  router/       routes + auth guard
 ```
